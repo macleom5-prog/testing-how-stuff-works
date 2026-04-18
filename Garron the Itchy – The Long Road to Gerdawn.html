@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Garron the Itchy – The Long Road to Gerdawn</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111;
+      color: #f5f5f5;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .game {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      max-width: 1100px;
+      padding: 24px;
+      margin: 24px;
+      background: #1b1b1b;
+      border-radius: 8px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+    .left, .right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.8rem;
+      color: #ffd166;
+      grid-column: 1 / -1;
+    }
+    .text {
+      white-space: pre-wrap;
+      line-height: 1.5;
+      min-height: 220px;
+      background: #151515;
+      padding: 12px;
+      border-radius: 6px;
+    }
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    button {
+      background: #264653;
+      color: #f5f5f5;
+      border: none;
+      padding: 8px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+    button:hover {
+      background: #2a9d8f;
+    }
+    .panel {
+      background: #151515;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .panel h2 {
+      margin: 0 0 6px 0;
+      font-size: 0.95rem;
+      color: #f4a261;
+    }
+    .map {
+      font-family: "Fira Mono", Consolas, monospace;
+      white-space: pre;
+    }
+    .meta {
+      font-size: 0.8rem;
+      color: #aaa;
+      grid-column: 1 / -1;
+      margin-top: 4px;
+    }
+    @media (max-width: 800px) {
+      .game {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="game">
+  <h1>Garron the Itchy – The Long Road to Gerdawn</h1>
+
+  <div class="left">
+    <div class="text" id="text"></div>
+    <div class="choices" id="choices"></div>
+  </div>
+
+  <div class="right">
+    <div class="panel">
+      <h2>Mini‑map</h2>
+      <div class="map" id="map"></div>
+    </div>
+    <div class="panel">
+      <h2>Inventory</h2>
+      <div id="inventory"></div>
+    </div>
+    <div class="panel">
+      <h2>Garron’s Mood</h2>
+      <div id="garron"></div>
+    </div>
+  </div>
+
+  <div class="meta" id="meta"></div>
+</div>
+
+<script>
+/*
+  SIMPLE STATE
+*/
+const state = {
+  location: "HoneywoodSquare",
+  inventory: [],
+  flags: {
+    metGreg: false,
+    gotGarlic: false,
+    visitedBaelin: false,
+    visitedBodger: false,
+    gotPaddedTrousers: false,
+    metBaradun: false,
+    baradunBuff: false,
+    foughtBandits: false,
+    usedGarlicOnBandits: false,
+    negotiatedBandits: false,
+    garronAlive: true,
+    questComplete: false,
+    started: false
+  }
+};
+
+/*
+  MAP LAYOUT (LOGICAL)
+  We'll keep it small but with optional branches.
+*/
+const locations = {
+  HoneywoodSquare: {
+    name: "Honeywood – Town Square",
+    desc: () => {
+      if (!state.flags.started) {
+        return `You stand in the bustling square of Honeywood.
+
+Greg is loudly advertising garlic. Somewhere nearby, you hear a distant, cheerful voice: "Nice day for fishing, ain't it?"
+
+A hunched figure hobbles toward you, every step accompanied by a pained whimper.
+
+"It's… it's so sore…" he mutters.
+
+This is Garron the Itchy – a local villager in desperate need of ointment from the distant Gerdawn Apothecary.
+
+"Adventurer," he wheezes, "will you escort me to Gerdawn? I can only walk… very… very… slowly."`;
+      } else {
+        return `You are back in the Honeywood town square.
+
+Greg is still selling garlic. Garron stands beside you, shifting uncomfortably.
+
+Gerdawn lies far to the east. The road will be long, slow, and full of questionable decisions.`;
+      }
+    },
+    exits: {
+      east: "OldRoad",
+      south: "GregStall"
+    },
+    actions: (firstVisit) => {
+      const choices = [];
+      if (!state.flags.started) {
+        choices.push({
+          text: "Accept Garron’s quest to escort him to Gerdawn Apothecary.",
+          action: () => {
+            state.flags.started = true;
+            goTo("HoneywoodSquare");
+          }
+        });
+        choices.push({
+          text: "Refuse the quest. You don’t do escort missions.",
+          action: () => {
+            endingCoward();
+          }
+        });
+      } else {
+        choices.push({
+          text: "Head east out of Honeywood toward the Old Road.",
+          action: () => goTo("OldRoad")
+        });
+        choices.push({
+          text: "Visit Greg’s garlic stall to the south.",
+          action: () => goTo("GregStall")
+        });
+        choices.push({
+          text: "Talk to Garron.",
+          action: () => talkToGarron()
+        });
+      }
+      return choices;
+    }
+  },
+
+  GregStall: {
+    name: "Greg’s Garlic Stall",
+    desc: () => {
+      let base = `You approach Greg’s stall.
+
+"Adventurer!" Greg beams. "Fancy some garlic? Good for the health! Terrible for the breath!"`;
+      if (!state.flags.gotGarlic) {
+        base += `
+
+Garron winces. "Please… no sudden movements…"`;
+      } else {
+        base += `
+
+Garron eyes your bulging garlic supply with mild concern. "I can smell that from here…"`;
+      }
+      return base;
+    },
+    exits: {
+      north: "HoneywoodSquare"
+    },
+    actions: () => {
+      const choices = [];
+      if (!state.flags.gotGarlic) {
+        choices.push({
+          text: "Buy some of Greg’s finest Honeywood garlic.",
+          action: () => {
+            if (!state.inventory.includes("Garlic")) {
+              state.inventory.push("Garlic");
+            }
+            state.flags.metGreg = true;
+            state.flags.gotGarlic = true;
+            goTo("GregStall");
+          }
+        });
+      }
+      choices.push({
+        text: "Return to the Honeywood town square.",
+        action: () => goTo("HoneywoodSquare")
+      });
+      choices.push({
+        text: "Talk to Garron.",
+        action: () => talkToGarron()
+      });
+      return choices;
+    }
+  },
+
+  OldRoad: {
+    name: "Old Road",
+    desc: () => {
+      return `You and Garron leave Honeywood and shuffle onto the Old Road.
+
+The path stretches east toward Gerdawn. To the north, you hear the gentle sound of water – probably a river. To the south, the trees grow thicker and darker.
+
+Garron winces with every step. "It's… chafing… so much…"`;
+    },
+    exits: {
+      west: "HoneywoodSquare",
+      east: "Crossroads",
+      north: "BaelinRiver",
+      south: "DarkwoodEdge"
+    },
+    actions: () => {
+      return [
+        { text: "Go east toward the Crossroads.", action: () => goTo("Crossroads") },
+        { text: "Go west back to Honeywood.", action: () => goTo("HoneywoodSquare") },
+        { text: "Go north toward the sound of water.", action: () => goTo("BaelinRiver") },
+        { text: "Go south toward the Darkwood edge.", action: () => goTo("DarkwoodEdge") },
+        { text: "Talk to Garron.", action: () => talkToGarron() }
+      ];
+    }
+  },
+
+BaelinRiver: {
+    name: "Baelin’s River",
+    desc: () => {
+      let base = `"Nice day for fishing, ain't it?"
+
+Baelin stands by the river, rod in hand, smiling at the water.
+
+Garron wheezes. "It's… really not…"`;
+      if (state.flags.visitedBaelin) {
+        base += `
+
+Baelin seems completely unaware that you’ve been here before. "Nice day for fishing, ain't it?"`;
+      }
+      return base;
+    },
+    exits: {
+      south: "OldRoad"
+    },
+    actions: () => {
+      const choices = [];
+      if (!state.flags.visitedBaelin) {
+        choices.push({
+          text: "Join Baelin for a bit of fishing.",
+          action: () => {
+            state.flags.visitedBaelin = true;
+            fishingEnding();
+          }
+        });
+      }
+      choices.push({
+        text: "Leave Baelin to his fishing and return to the Old Road.",
+        action: () => goTo("OldRoad")
+      });
+      choices.push({
+        text: "Talk to Garron.",
+        action: () => talkToGarron()
+      });
+      return choices;
+    }
+  },
+
+  DarkwoodEdge: {
+    name: "Darkwood Edge",
+    desc: () => {
+      return `You stand at the edge of the Darkwood.
+
+The trees loom overhead, and the air feels heavier.
+
+Garron shivers. "My rash can sense danger…"
+
+A robed figure appears from behind a tree – Baradun, the wizard.
+
+He eyes Garron. "You look… cursed."`;
+    },
+    exits: {
+      north: "OldRoad",
+      south: "DarkwoodDeep"
+    },
+    actions: () => {
+      const choices = [];
+      if (!state.flags.metBaradun) {
+        choices.push({
+          text: "Ask Baradun for magical help for Garron.",
+          action: () => {
+            state.flags.metBaradun = true;
+            state.flags.baradunBuff = true;
+            baradunHelp();
+          }
+        });
+      }
+      choices.push({
+        text: "Head deeper into the Darkwood.",
+        action: () => goTo("DarkwoodDeep")
+      });
+      choices.push({
+        text: "Return north to the Old Road.",
+        action: () => goTo("OldRoad")
+      });
+      choices.push({
+        text: "Talk to Garron.",
+        action: () => talkToGarron()
+      });
+      return choices;
+    }
+  },
+
+  DarkwoodDeep: {
+    name: "Darkwood Deep",
+    desc: () => {
+      return `You and Garron venture deeper into the Darkwood.
+
+The light fades. Strange noises echo around you.
+
+Bandits lurk in the shadows, and you can feel eyes watching.
+
+Garron clings to you. "If something jumps out, I can't run. I can barely waddle."`;
+    },
+    exits: {
+      north: "DarkwoodEdge",
+      east: "BanditCamp"
+    },
+    actions: () => {
+      return [
+        { text: "Go east toward a suspicious clearing.", action: () => goTo("BanditCamp") },
+        { text: "Retreat north back toward the forest edge.", action: () => goTo("DarkwoodEdge") },
+        { text: "Talk to Garron.", action: () => talkToGarron() }
+      ];
+    }
+  },
+
+  BanditCamp: {
+    name: "Bandit Camp",
+    desc: () => {
+      return `You step into a rough clearing.
+
+Bandits are gathered around a fire. They turn as you arrive.
+
+"Give us ya coin!" one shouts.
+
+Garron squeaks. "I don't even have coin, I only have shame…"`;
+    },
+    exits: {
+      west: "DarkwoodDeep"
+    },
+    actions: () => {
+      const choices = [];
+      if (!state.flags.foughtBandits && state.flags.garronAlive) {
+        choices.push({
+          text: "Fight the bandits.",
+          action: () => banditFight()
+        });
+        if (state.inventory.includes("Garlic")) {
+          choices.push({
+            text: "Use Greg’s garlic to try to scare them off.",
+            action: () => garlicOnBandits()
+          });
+        }
+        choices.push({
+          text: "Attempt to negotiate with the bandits.",
+          action: () => negotiateBandits()
+        });
+      } else if (!state.flags.garronAlive) {
+        choices.push({
+          text: "Leave the cursed memory of this place and go west.",
+          action: () => goTo("DarkwoodDeep")
+        });
+      } else {
+        choices.push({
+          text: "Leave the now‑quiet camp and go west.",
+          action: () => goTo("DarkwoodDeep")
+        });
+      }
+      choices.push({
+        text: "Talk to Garron.",
+        action: () => talkToGarron()
+      });
+      return choices;
+    }
+  },
+
+  Crossroads: {
+    name: "Crossroads",
+    desc: () => {
+      return `You arrive at a dusty crossroads.
+
+A signpost points in several directions:
+
+West – Honeywood  
+East – Farmlands and Gerdawn  
+North – Bodger’s Forge  
+South – Darkwood (definitely not recommended for delicate rashes)
+
+Garron shifts uncomfortably. "I vote for 'least dangerous'…"`;
+    },
+    exits: {
+      west: "OldRoad",
+      east: "Farmlands",
+      north: "BodgerForge",
+      south: "DarkwoodEdge"
+    },
+    actions: () => {
+      return [
+        { text: "Go east toward the Farmlands and Gerdawn.", action: () => goTo("Farmlands") },
+        { text: "Go west back to the Old Road.", action: () => goTo("OldRoad") },
+        { text: "Go north to Bodger’s Forge.", action: () => goTo("BodgerForge") },
+        { text: "Go south toward the Darkwood.", action: () => goTo("DarkwoodEdge") },
+        { text: "Talk to Garron.", action: () => talkToGarron() }
+      ];
+    }
+  },
+
+  BodgerForge: {
+    name: "Bodger’s Forge",
+    desc: () => {
+      let base = `You find a small roadside forge.
+
+Bodger the Blacksmith is hammering something that might be a sword or might be a very aggressive spoon.
+
+He looks up. "Oi! Adventurer! And… very uncomfortable lad. Need any gear?"`;
+      if (state.flags.gotPaddedTrousers) {
+        base += `
+
+He nods at Garron’s padded trousers. "How’re those working out? Not chafing too much, I hope."`;
+      }
+      return base;
+    },
+    exits: {
+      south: "Crossroads"
+    },
+    actions: () => {
+      const choices = [];
+      if (!state.flags.gotPaddedTrousers) {
+        choices.push({
+          text: "Ask Bodger for something to help with Garron’s… situation.",
+          action: () => {
+            state.flags.gotPaddedTrousers = true;
+            if (!state.inventory.includes("Padded Trousers")) {
+              state.inventory.push("Padded Trousers");
+            }
+            bodgerHelpText();
+          }
+        });
+      }
+      choices.push({
+        text: "Return south to the Crossroads.",
+        action: () => goTo("Crossroads")
+      });
+      choices.push({
+        text: "Talk to Garron.",
+        action: () => talkToGarron()
+      });
+      return choices;
+    }
+  },
+
+  Farmlands: {
+    name: "Farmlands",
+    desc: () => {
+      return `You and Garron walk through rolling farmlands.
+
+Fields stretch out on either side. A broken cart lies abandoned to the south.
+
+In the distance to the east, you can see the faint outline of Gerdawn’s walls.
+
+Garron gasps. "We’re… actually getting closer…"`;
+    },
+    exits: {
+      west: "Crossroads",
+      east: "GerdawnGates",
+      south: "AbandonedCart"
+    },
+    actions: () => {
+      return [
+        { text: "Go east toward the Gerdawn city gates.", action: () => goTo("GerdawnGates") },
+        { text: "Go west back to the Crossroads.", action: () => goTo("Crossroads") },
+        { text: "Investigate the abandoned cart to the south.", action: () => goTo("AbandonedCart") },
+        { text: "Talk to Garron.", action: () => talkToGarron() }
+      ];
+    }
+  },
+
+  AbandonedCart: {
+    name: "Abandoned Cart",
+    desc: () => {
+      return `You approach the abandoned cart.
+
+It’s broken, half‑empty, and clearly looted long ago.
+
+You rummage through the remains and find a small pouch of coins and a half‑used jar of some kind of ointment.
+
+Garron eyes it hopefully. "Do you think…?"`;
+    },
+    exits: {
+      north: "Farmlands"
+    },
+    actions: () => {
+      const choices = [];
+      if (!state.inventory.includes("Coin Pouch")) {
+        choices.push({
+          text: "Take the coin pouch.",
+          action: () => {
+            state.inventory.push("Coin Pouch");
+            goTo("AbandonedCart");
+          }
+        });
+      }
+      if (!state.inventory.includes("Suspicious Ointment")) {
+        choices.push({
+          text: "Take the suspicious half‑used ointment.",
+          action: () => {
+            state.inventory.push("Suspicious Ointment");
+            suspiciousOintmentScene();
+          }
+        });
+      }
+      choices.push({
+        text: "Return north to the Farmlands.",
+        action: () => goTo("Farmlands")
+      });
+      choices.push({
+        text: "Talk to Garron.",
+        action: () => talkToGarron()
+      });
+      return choices;
+    }
+  },
+
+  GerdawnGates: {
+    name: "Gerdawn Gates",
+    desc: () => {
+      return `You finally reach the towering gates of Gerdawn.
+
+Guards watch the crowds coming and going.
+
+Garron looks like he might cry from relief. "The apothecary… it’s real… it’s so close…"`;
+    },
+    exits: {
+      west: "Farmlands",
+      east: "GerdawnApothecary"
+    },
+    actions: () => {
+      return [
+        { text: "Enter Gerdawn and head for the apothecary.", action: () => goTo("GerdawnApothecary") },
+        { text: "Go back west to the Farmlands.", action: () => goTo("Farmlands") },
+        { text: "Talk to Garron.", action: () => talkToGarron() }
+      ];
+    }
+  },
+
+  GerdawnApothecary: {
+    name: "Gerdawn Apothecary",
+    desc: () => {
+      return `You push open the door to Gerdawn Apothecary.
+
+Shelves of potions, herbs, and mysterious bottles line the walls.
+
+Behind the counter stands the Herbalist – the same one who sometimes works in Honeywood, now in her Gerdawn branch.
+
+She peers at Garron. "Oh. It’s you."
+
+Garron wheezes. "Please… the ointment…"`;
+    },
+    exits: {},
+    actions: () => {
+      if (!state.flags.questComplete && state.flags.garronAlive) {
+        return [
+          { text: "Ask the Herbalist for Garron’s ointment.", action: () => finalOintmentScene() }
+        ];
+      } else {
+        return [
+          { text: "Reflect on your journey and restart the adventure.", action: () => restartGame() }
+        ];
+      }
+    }
+  }
+};
+/*
+  ENDINGS AND SPECIAL SCENES
+*/
+
+function endingCoward() {
+  const textEl = document.getElementById("text");
+  const choicesEl = document.getElementById("choices");
+  const mapEl = document.getElementById("map");
+  const invEl = document.getElementById("inventory");
+  const garronEl = document.getElementById("garron");
+  const metaEl = document.getElementById("meta");
+
+  textEl.textContent = `You cross your arms and shake your head.
+
+"Sorry, Garron. I don't do escort quests."
+
+Garron lets out a tragic sigh and begins hobbling away alone at a glacial pace.
+
+Hours later, you hear rumours that he never made it out of Honeywood. The rash spread. The smell was… legendary.
+
+The villagers now refer to you as "The One Who Let Garron Chafe."
+
+ENDING: The Coward of Honeywood.`;
+  choicesEl.innerHTML = "";
+  const btn = document.createElement("button");
+  btn.textContent = "Restart the adventure.";
+  btn.onclick = () => restartGame();
+  choicesEl.appendChild(btn);
+
+  mapEl.textContent = "";
+  invEl.textContent = "";
+  garronEl.textContent = "You abandoned him. Even Garron’s mood cannot be measured.";
+  metaEl.textContent = "You reached an ending. Restart to try a different path.";
+}
+
+function fishingEnding() {
+  const textEl = document.getElementById("text");
+  const choicesEl = document.getElementById("choices");
+  const mapEl = document.getElementById("map");
+  const invEl = document.getElementById("inventory");
+  const garronEl = document.getElementById("garron");
+  const metaEl = document.getElementById("meta");
+
+  textEl.textContent = `You decide to join Baelin for a bit of fishing.
+
+The sun is warm, the water is calm, and Baelin is very happy.
+
+"Nice day for fishing, ain't it?" he says, repeatedly.
+
+Time passes. A lot of time.
+
+Eventually, you realise Garron has collapsed on the bank behind you, defeated by time, friction, and neglect.
+
+You never reach Gerdawn. Baelin, however, has a wonderful day.
+
+ENDING: You Chose Fishing Over Healthcare.`;
+  choicesEl.innerHTML = "";
+  const btn = document.createElement("button");
+  btn.textContent = "Restart the adventure.";
+  btn.onclick = () => restartGame();
+  choicesEl.appendChild(btn);
+
+  mapEl.textContent = "";
+  invEl.textContent = state.inventory.join(", ") || "Empty.";
+  garronEl.textContent = "Garron is no longer in a state to have a mood.";
+  metaEl.textContent = "You reached an ending. Restart to try a different path.";
+}
+
+function baradunHelp() {
+  const textEl = document.getElementById("text");
+  textEl.textContent = `You explain Garron’s situation to Baradun.
+
+He pinches the bridge of his nose. "So you brought a man with a severe rash into a cursed forest. Brilliant."
+
+He raises a hand and mutters an incantation.
+
+Garron glows briefly.
+
+"There," Baradun says. "I’ve reduced his discomfort by a modest percentage. Any more and it counts as actual healing."
+
+Garron takes a tentative step. "Oh. Oh! This is… almost bearable!"`;
+  renderChoices([
+    { text: "Thank Baradun and return to the Darkwood edge.", action: () => goTo("DarkwoodEdge") },
+    { text: "Talk to Garron.", action: () => talkToGarron() }
+  ]);
+}
+
+function bodgerHelpText() {
+  const textEl = document.getElementById("text");
+  textEl.textContent = `You describe Garron’s predicament to Bodger as delicately as possible.
+
+Bodger squints. "So he’s got the ol’ fiery undercarriage."
+
+He rummages around and produces a pair of extremely sturdy, extremely padded trousers.
+
+"These’ll stop the rubbing. Probably."
+
+You help Garron into them. He winces, then sighs with relief.
+
+"It’s… slightly less horrible…"`;
+  renderChoices([
+    { text: "Return to the Crossroads.", action: () => goTo("Crossroads") },
+    { text: "Talk to Garron.", action: () => talkToGarron() }
+  ]);
+}
+
+function suspiciousOintmentScene() {
+  const textEl = document.getElementById("text");
+  textEl.textContent = `You hold up the suspicious half‑used ointment.
+
+Garron eyes it nervously. "Do you think that’s safe?"
+
+You decide not to experiment on him with random roadside ointment. Probably for the best.`;
+  renderChoices([
+    { text: "Return to the Farmlands.", action: () => goTo("Farmlands") },
+    { text: "Talk to Garron.", action: () => talkToGarron() }
+  ]);
+}
+
+function banditFight() {
+  state.flags.foughtBandits = true;
+
+  const hasBuff = state.flags.baradunBuff;
+  const hasTrousers = state.flags.gotPaddedTrousers;
+
+  if (!hasBuff && !hasTrousers && !state.inventory.includes("Garlic")) {
+    const textEl = document.getElementById("text");
+    textEl.textContent = `You draw your weapon and stand between Garron and the bandits.
+
+They attack in a flurry of blades and insults.
+
+Without any advantages, the fight goes badly. One of the bandits kicks Garron.
+
+He lets out a shriek of pure, unfiltered agony and collapses.
+
+Seeing Garron down, you lose focus and are overwhelmed.
+
+ENDING: Defeated by Bandits and Poor Preparation.`;
+    state.flags.garronAlive = false;
+    renderChoices([
+      { text: "Restart the adventure.", action: () => restartGame() }
+    ]);
+    return;
+  }
+
+  const textEl = document.getElementById("text");
+  textEl.textContent = `You step in front of Garron and draw your weapon.
+
+The bandits charge.
+
+The fight is messy, but between your determination${
+    hasBuff ? ", Baradun’s mild magical buff" : ""
+  }${
+    hasTrousers ? ", and Garron’s improved mobility" : ""
+  }, you manage to drive them off.
+
+One of them yells, "This isn’t worth it!" as they flee into the trees.
+
+Garron stares at you in awe. "That was… amazing…"`;
+  renderChoices([
+    { text: "Leave the bandit camp and head west.", action: () => goTo("DarkwoodDeep") },
+    { text: "Talk to Garron.", action: () => talkToGarron() }
+  ]);
+}
+
+function garlicOnBandits() {
+  state.flags.usedGarlicOnBandits = true;
+  const textEl = document.getElementById("text");
+  textEl.textContent = `You pull out Greg’s garlic and brandish it like a holy relic.
+
+"Back off," you say. "This is premium Honeywood garlic."
+
+A wave of pungent aroma washes over the bandits.
+
+They gag.
+
+"What is that?!" one chokes.
+
+Another stumbles back. "I didn’t sign up for this!"
+
+They flee into the forest, retching.
+
+Garron blinks. "That was… surprisingly effective."`;
+  renderChoices([
+    { text: "Leave the bandit camp and head west.", action: () => goTo("DarkwoodDeep") },
+    { text: "Talk to Garron.", action: () => talkToGarron() }
+  ]);
+}
+
+function negotiateBandits() {
+  state.flags.negotiatedBandits = true;
+  const textEl = document.getElementById("text");
+  textEl.textContent = `You raise your hands.
+
+"Look, we don’t have time for this. This man has a very serious… personal issue."
+
+The bandits glance at Garron, who is sweating and shifting uncomfortably.
+
+One of them grimaces. "Mate, he looks like he’s already suffering."
+
+Another nods. "Yeah, I don’t wanna touch that."
+
+They awkwardly step aside.
+
+"Fine. Go on then. But if you see anyone with actual coin, send ’em our way."`;
+  renderChoices([
+    { text: "Leave the bandit camp and head west.", action: () => goTo("DarkwoodDeep") },
+    { text: "Talk to Garron.", action: () => talkToGarron() }
+  ]);
+}
+
+function finalOintmentScene() {
+  state.flags.questComplete = true;
+  const textEl = document.getElementById("text");
+  textEl.textContent = `The Herbalist eyes Garron for a long moment.
+
+"Oh. It’s you," she says. "Again."
+
+She reaches under the counter and produces a small jar of glowing ointment.
+
+"Apply twice daily. Avoid cursed forests and excessive friction."
+
+Garron clutches it like a holy artifact.
+
+He turns to you, eyes shining with gratitude.
+
+"Thank you, adventurer. You have saved my… dignity."
+
+The Herbalist smirks. "And my repeat business."
+
+You have successfully completed the slowest, most uncomfortable escort quest in history.
+
+ENDING: Hero of the Itchy.`;
+  renderChoices([
+    { text: "Play again from the beginning.", action: () => restartGame() }
+  ]);
+}
+
+/*
+  GARRON TALK
+*/
+function talkToGarron() {
+  const textEl = document.getElementById("text");
+  let line = "";
+
+  if (!state.flags.started) {
+    line = `"Please," Garron says, "I really need that ointment. It’s… everywhere."`;
+  } else if (!state.flags.garronAlive) {
+    line = `Garron does not respond. That ship – and his comfort – has sailed.`;
+  } else if (state.flags.questComplete) {
+    line = `"I can’t believe we made it," Garron says. "I might actually be able to sit down again."`;
+  } else {
+    if (state.location === "DarkwoodDeep" || state.location === "BanditCamp") {
+      line = `"This place feels cursed," Garron whispers. "And not just because of my rash."`;
+    } else if (state.location === "BaelinRiver") {
+      line = `"How is he so cheerful all the time?" Garron asks, watching Baelin. "I envy his lack of chafing."`;
+    } else if (state.location === "BodgerForge" && state.flags.gotPaddedTrousers) {
+      line = `"These trousers are… actually helping," Garron admits. "I never thought I’d be grateful for extra padding."`;
+    } else if (state.location === "Farmlands" || state.location === "GerdawnGates") {
+      line = `"We’re so close," Garron says, eyes shining. "I can almost smell the ointment. Or maybe that’s still the garlic."`;
+    } else {
+      line = `"Thank you for not abandoning me," Garron says. "My legs hate you, but my future dignity is grateful."`;
+    }
+  }
+
+  textEl.textContent = line;
+  renderChoices([
+    { text: "Back to your journey.", action: () => goTo(state.location) }
+  ]);
+}
+
+/*
+  RENDERING
+*/
+
+function goTo(locKey) {
+  state.location = locKey;
+  render();
+}
+
+function renderChoices(choices) {
+  const choicesEl = document.getElementById("choices");
+  choicesEl.innerHTML = "";
+  choices.forEach(c => {
+    const btn = document.createElement("button");
+    btn.textContent = c.text;
+    btn.onclick = c.action;
+    choicesEl.appendChild(btn);
+  });
+}
+
+function renderMap() {
+  const mapEl = document.getElementById("map");
+  const here = state.location;
+
+  function mark(loc) {
+    return loc === here ? loc.replace(/([A-Za-z]+)/, "$1*") : loc;
+  }
+
+  const mapText =
+`          [${mark("BaelinRiver")}]
+                |
+[${mark("HoneywoodSquare")}] — [${mark("OldRoad")}] — [${mark("Crossroads")}]
+                               |           |
+                         [${mark("DarkwoodEdge")}] — [${mark("DarkwoodDeep")}] — [${mark("BanditCamp")}]
+
+                 [${mark("BodgerForge")}]
+                        |
+                  [${mark("Farmlands")}] — [${mark("GerdawnGates")}] — [${mark("GerdawnApothecary")}]
+                        |
+                 [${mark("AbandonedCart")}]
+
+                 [${mark("GregStall")}]`;
+
+  mapEl.textContent = mapText;
+}
+
+function renderInventory() {
+  const invEl = document.getElementById("inventory");
+  if (!state.inventory.length) {
+    invEl.textContent = "Empty.";
+  } else {
+    invEl.textContent = state.inventory.join(", ");
+  }
+}
+
+function renderGarronMood() {
+  const garronEl = document.getElementById("garron");
+  if (!state.flags.garronAlive) {
+    garronEl.textContent = "Garron is no longer with you. His suffering is over. Yours, perhaps, is not.";
+    return;
+  }
+  if (!state.flags.started) {
+    garronEl.textContent = "Nervous, itchy, and hopeful you’ll say yes.";
+    return;
+  }
+  if (state.flags.questComplete) {
+    garronEl.textContent = "Relieved, grateful, and significantly less itchy.";
+    return;
+  }
+
+  let mood = "Uncomfortable but determined.";
+  if (state.flags.baradunBuff) mood = "Mildly enchanted and slightly less miserable.";
+  if (state.flags.gotPaddedTrousers) mood = "Padded, grateful, and cautiously optimistic.";
+  if (state.location === "DarkwoodDeep" || state.location === "BanditCamp") mood = "Terrified, itchy, and regretting everything.";
+  if (state.location === "BaelinRiver") mood = "Confused why anyone would fish at a time like this.";
+  if (state.location === "GerdawnGates" || state.location === "GerdawnApothecary") mood = "On the verge of tears and ointment.";
+
+  garronEl.textContent = mood;
+}
+
+function render() {
+  const loc = locations[state.location];
+  const textEl = document.getElementById("text");
+  const metaEl = document.getElementById("meta");
+
+  textEl.textContent = loc.desc();
+  const choices = loc.actions();
+  renderChoices(choices);
+  renderMap();
+  renderInventory();
+  renderGarronMood();
+
+  metaEl.textContent = "Click a choice to move, explore, or talk. The * on the mini‑map marks your current location.";
+}
+
+function restartGame() {
+  state.location = "HoneywoodSquare";
+  state.inventory = [];
+  for (const k in state.flags) state.flags[k] = false;
+  render();
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>

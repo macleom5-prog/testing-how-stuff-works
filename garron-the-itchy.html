@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Garron the Itchy – An Epic NPC Man–Style Adventure</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111;
+      color: #f5f5f5;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .game {
+      max-width: 800px;
+      padding: 24px;
+      margin: 24px;
+      background: #1b1b1b;
+      border-radius: 8px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.8rem;
+      color: #ffd166;
+    }
+    .text {
+      white-space: pre-wrap;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    button {
+      background: #264653;
+      color: #f5f5f5;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+    button:hover {
+      background: #2a9d8f;
+    }
+    .meta {
+      margin-top: 16px;
+      font-size: 0.8rem;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+<div class="game">
+  <h1>Garron the Itchy – An Epic NPC Man–Style Adventure</h1>
+  <div class="text" id="text"></div>
+  <div class="choices" id="choices"></div>
+  <div class="meta" id="meta"></div>
+</div>
+
+
+<script>
+const passages = {
+  start: {
+    text:
+`You are an adventurer in the bustling village of Honeywood.
+
+
+The sun is shining, Greg is loudly advertising garlic, and somewhere in the distance you can hear a faint voice saying, "Nice day for fishing, ain't it?"
+
+
+As you stand in the town square, a hunched figure hobbles toward you, each step accompanied by a pained whimper.
+
+
+"It's… it's so sore…" he mutters.
+
+
+This is Garron the Itchy – a local villager in desperate need of ointment from the distant Gerdawn Apothecary.
+
+
+"Adventurer," he wheezes, "I must reach Gerdawn… but I can only walk… very… very… slowly. Will you escort me?"`,
+    choices: [
+      { text: "Accept the quest to escort Garron the Itchy to Gerdawn Apothecary.", next: "acceptQuest" },
+      { text: "Refuse. You have better things to do than walk at 0.5 speed.", next: "refuseQuest" }
+    ]
+  },
+
+
+  refuseQuest: {
+    text:
+`You cross your arms and shake your head.
+
+
+"Sorry, Garron. I don't do escort quests."
+
+
+Garron lets out a tragic sigh and begins hobbling away alone at a glacial pace.
+
+
+Hours later, you hear rumours that he never made it out of Honeywood. The rash spread. The smell was… legendary.
+
+
+The villagers now refer to you as "The One Who Let Garron Chafe."
+
+
+This is not the heroic legacy you imagined.
+
+
+ENDING: The Coward of Honeywood.`,
+    choices: [
+      { text: "Restart the adventure.", next: "start" }
+    ]
+  },
+
+
+  acceptQuest: {
+    text:
+`You place a reassuring hand on Garron's shoulder.
+
+
+"I'll get you to Gerdawn Apothecary," you say.
+
+
+He winces. "Please don't touch the shoulder. It's… spreading."
+
+
+You begin the long walk out of Honeywood. Garron shuffles at a pace that would embarrass a snail.
+
+
+As you pass the market, Greg the Garlic Farmer waves enthusiastically.
+
+
+"Adventurer! Fancy some garlic? Good for the health! Terrible for the breath!"
+
+
+Garron groans. "No… sudden movements…"
+
+
+Greg leans in. "You look like you're on a quest. Want some garlic for the road?"`,
+    choices: [
+      { text: "Buy garlic from Greg. It might be useful.", next: "buyGarlic" },
+      { text: "Decline politely and keep Garron moving.", next: "skipGarlic" }
+    ]
+  },
+
+
+  buyGarlic: {
+    text:
+`You buy a hefty bulb of garlic from Greg.
+
+
+"Excellent choice!" Greg beams. "If you see Baelin, tell him I said hi. He's probably fishing. It's always a nice day for it."
+
+
+You tuck the garlic away and continue escorting Garron.
+
+
+Every few steps, Garron lets out a pained hiss.
+
+
+"It's… chafing… so much…"
+
+
+You finally reach the edge of Honeywood, where the road splits.
+
+
+To the left: the main road to Gerdawn – longer, but safer.
+
+
+To the right: the Darkwood shortcut – faster, but full of bandits and monsters.
+
+
+Garron looks at you with watery eyes.
+
+
+"I… I don't think I can handle… surprises…"`,
+    choices: [
+      { text: "Take the main road to Gerdawn. Slow and steady.", next: "mainRoad" },
+      { text: "Take the Darkwood shortcut. Risky, but faster.", next: "darkwoodEntry" }
+    ]
+  },
+
+
+  skipGarlic: {
+    text:
+`"No thanks, Greg," you say. "Important escort quest. Very delicate situation."
+
+
+Greg nods solemnly. "Ah, an escort quest. My condolences."
+
+
+You guide Garron out of Honeywood. Every step is agony – mostly for you.
+
+
+At the edge of town, the road splits.
+
+
+To the left: the main road to Gerdawn – longer, but safer.
+
+
+To the right: the Darkwood shortcut – faster, but full of bandits and monsters.
+
+
+Garron winces. "I don't like the sound of 'shortcut'…"`,
+    choices: [
+      { text: "Take the main road to Gerdawn. Slow and steady.", next: "mainRoadNoGarlic" },
+      { text: "Take the Darkwood shortcut. Risky, but faster.", next: "darkwoodEntryNoGarlic" }
+    ]
+  },
+
+
+  mainRoad: {
+    text:
+`You choose the main road.
+
+
+The path is wide, the birds are singing, and Garron is moving at the speed of continental drift.
+
+
+After what feels like several in-game days, you hear a familiar voice from a nearby river.
+
+
+"Nice day for fishing, ain't it?"
+
+
+Baelin stands there, rod in hand, smiling at nothing in particular.
+
+
+Garron whimpers. "Please… don't stop…"
+
+
+Baelin waves. "Adventurer! Care to join me for a spot of fishing?"`,
+    choices: [
+      { text: "Stop and fish with Baelin for a bit.", next: "fishWithBaelin" },
+      { text: "Politely decline and keep Garron moving.", next: "ignoreBaelin" }
+    ]
+  },
+
+
+  mainRoadNoGarlic: {
+    text:
+`You choose the main road.
+
+
+The path is calm, the breeze is gentle, and Garron is still complaining every three steps.
+
+
+After a while, you hear a cheerful voice from a nearby river.
+
+
+"Nice day for fishing, ain't it?"
+
+
+Baelin stands there, rod in hand, grinning at the water.
+
+
+Garron groans. "Please… no detours…"`,
+    choices: [
+      { text: "Stop and fish with Baelin for a bit.", next: "fishWithBaelinNoGarlic" },
+      { text: "Politely decline and keep Garron moving.", next: "ignoreBaelinNoGarlic" }
+    ]
+  },
+
+
+  fishWithBaelin: {
+    text:
+`You guide Garron over to Baelin.
+
+
+Baelin beams. "Nice day for fishing, ain't it?"
+
+
+Garron wheezes. "It's… not…"
+
+
+You cast a line with Baelin. Time passes. A lot of time. Garron shifts uncomfortably.
+
+
+Eventually, you reel in… a single boot.
+
+
+Baelin nods sagely. "Good catch."
+
+
+By the time you resume the journey, Garron's rash has clearly worsened.
+
+
+He can barely move.
+
+
+Hours later, he collapses dramatically.
+
+
+"I… can't… go on…"
+
+
+You never reach Gerdawn. The quest fails.
+
+
+Baelin, however, continues to have a lovely day for fishing.
+
+
+ENDING: You Chose Fishing Over Healthcare.`,
+    choices: [
+      { text: "Restart the adventure.", next: "start" }
+    ]
+  },
+
+
+  fishWithBaelinNoGarlic: {
+    text:
+`You drag Garron over to Baelin.
+
+
+"Nice day for fishing, ain't it?" Baelin says.
+
+
+Garron is too busy suffering to respond.
+
+
+You fish for a while. The sun is warm, the water is calm, and Garron is quietly dying of embarrassment and discomfort behind you.
+
+
+Eventually, you realise far too much time has passed.
+
+
+By the time you set off again, Garron can barely stand.
+
+
+He collapses on the road, whispering, "Tell… the apothecary… they were… too slow…"
+
+
+You fail the quest.
+
+
+Baelin still has a great day.
+
+
+ENDING: Priorities, Mate.`,
+    choices: [
+      { text: "Restart the adventure.", next: "start" }
+    ]
+  },
+
+
+  ignoreBaelin: {
+    text:
+`You wave at Baelin. "Another time!"
+
+
+Baelin smiles. "Nice day for fishing, ain't it?"
+
+
+You keep Garron moving. Slowly. Painfully. Endlessly.
+
+
+Eventually, you encounter a small roadside forge where Bodger the Blacksmith is hammering away at something that is either a sword or a very aggressive spoon.
+
+
+Bodger looks up. "Oi! Adventurer! And… very uncomfortable man. Need any gear?"`,
+    choices: [
+      { text: "Ask Bodger for some protective gear for Garron.", next: "bodgerHelp" },
+      { text: "Thank Bodger and continue without stopping.", next: "skipBodger" }
+    ]
+  },
+
+
+  ignoreBaelinNoGarlic: {
+    text:
+`You nod at Baelin but keep walking.
+
+
+"Nice day for fishing, ain't it?" he calls after you.
+
+
+You and Garron trudge on. The road stretches ahead like an unskippable cutscene.
+
+
+Soon, you reach a small roadside forge. Bodger the Blacksmith is there, hammering metal with questionable precision.
+
+
+He glances up. "Oi! Adventurer! And… itchy lad. Need any gear?"`,
+    choices: [
+      { text: "Ask Bodger for some protective gear for Garron.", next: "bodgerHelpNoGarlic" },
+      { text: "Thank Bodger and continue without stopping.", next: "skipBodgerNoGarlic" }
+    ]
+  },
+
+
+  bodgerHelp: {
+    text:
+`You explain Garron's situation to Bodger in the vaguest possible terms.
+
+
+Bodger nods thoughtfully. "Right. So he's… chafed to the nine hells."
+
+
+He rummages around and produces a pair of extremely sturdy, extremely uncomfortable-looking padded trousers.
+
+
+"These'll stop the rubbing. Probably."
+
+
+You help Garron into them. He winces, then sighs with relief.
+
+
+"It's… slightly less horrible…"
+
+
+You continue toward Gerdawn, Garron moving a tiny bit faster.
+
+
+Soon, three shady figures step onto the road.
+
+
+"Give us ya coin!" the muggers shout.
+
+
+Garron whimpers. "Not now…"`,
+    choices: [
+      { text: "Stand and fight the muggers.", next: "fightMuggersGarlic" },
+      { text: "Try to intimidate them using Greg's garlic.", next: "garlicIntimidate" }
+    ]
+  },
+
+
+  bodgerHelpNoGarlic: {
+    text:
+`You describe Garron's predicament to Bodger as delicately as possible.
+
+
+Bodger squints. "So he's got the ol' fiery undercarriage."
+
+
+He digs around and hands you some padded trousers.
+
+
+"These might help. Or make it worse. Hard to say."
+
+
+You help Garron into them. He groans, then nods. "It's… tolerable…"
+
+
+You press on toward Gerdawn.
+
+
+Before long, three muggers block the road.
+
+
+"Give us ya coin!" they yell.
+
+
+Garron squeaks. "I don't have coin, I only have shame…"`,
+    choices: [
+      { text: "Stand and fight the muggers.", next: "fightMuggersNoGarlic" },
+      { text: "Attempt to negotiate with the muggers.", next: "negotiateMuggers" }
+    ]
+  },
+
+
+  skipBodger: {
+    text:
+`You wave at Bodger. "No time! Escort quest!"
+
+
+Bodger shrugs. "Suit yourself. Don't blame me when everything chafes."
+
+
+You and Garron continue.
+
+
+After a while, three muggers step onto the road.
+
+
+"Give us ya coin!" they shout.
+
+
+Garron clutches his trousers. "I don't even have proper trousers…"`,
+    choices: [
+      { text: "Fight the muggers.", next: "fightMuggersNoPantsGarlic" },
+      { text: "Try to scare them off with Greg's garlic.", next: "garlicIntimidate" }
+    ]
+  },
+
+
+  skipBodgerNoGarlic: {
+    text:
+`You nod at Bodger but keep walking.
+
+
+"Right, ignore the blacksmith, that's fine," he mutters.
+
+
+You and Garron trudge on.
+
+
+Soon, three muggers block the road.
+
+
+"Give us ya coin!" they yell.
+
+
+Garron whimpers. "I only have pain…"`,
+    choices: [
+      { text: "Fight the muggers.", next: "fightMuggersNoPantsNoGarlic" },
+      { text: "Attempt to negotiate with the muggers.", next: "negotiateMuggers" }
+    ]
+  },
+
+
+  darkwoodEntry: {
+    text:
+`You lead Garron into the Darkwood shortcut.
+
+
+The trees close in, the light dims, and the atmosphere becomes ominous.
+
+
+Garron shivers. "I don't like this… my rash can sense danger…"
+
+
+Before long, a robed figure steps out from behind a tree.
+
+
+It's Baradun, the wizard, looking dramatically bored.
+
+
+"Adventurer," he says. "And… extremely uncomfortable man. Why are you in my forest?"`,
+    choices: [
+      { text: "Ask Baradun for magical help for Garron.", next: "baradunHelp" },
+      { text: "Tell Baradun you just need to pass through quickly.", next: "baradunIgnore" }
+    ]
+  },
+
+
+  darkwoodEntryNoGarlic: {
+    text:
+`You guide Garron into the Darkwood shortcut.
+
+
+The forest is dark, eerie, and full of ominous rustling.
+
+
+Garron clings to you. "If something jumps out, I can't run. I can barely waddle."
+
+
+A robed figure appears ahead – Baradun, the wizard.
+
+
+He sighs. "Why is it always escort quests?"
+
+
+He eyes Garron. "You look… cursed."
+
+
+Garron winces. "Feels like it."`,
+    choices: [
+      { text: "Ask Baradun for magical help for Garron.", next: "baradunHelpNoGarlic" },
+      { text: "Tell Baradun you just need to pass through quickly.", next: "baradunIgnoreNoGarlic" }
+    ]
+  },
+
+
+  baradunHelp: {
+    text:
+`You explain Garron's situation.
+
+
+Baradun listens, then pinches the bridge of his nose.
+
+
+"So you brought a man with a severe rash into a cursed forest. Brilliant."
+
+
+He raises a hand and mutters an incantation.
+
+
+Garron glows briefly.
+
+
+"There," Baradun says. "I've reduced his discomfort by 17%. That should make him walk slightly faster."
+
+
+Garron takes a tentative step. "Oh. Oh! This is… almost bearable!"
+
+
+You continue through the Darkwood.
+
+
+Soon, shadowy bandits emerge.
+
+
+"Give us ya coin!" they hiss.
+
+
+Garron squeaks. "Not again…"`,
+    choices: [
+      { text: "Fight the bandits.", next: "fightMuggersGarlic" },
+      { text: "Use Greg's garlic as a weapon of smell destruction.", next: "garlicIntimidate" }
+    ]
+  },
+
+
+  baradunHelpNoGarlic: {
+    text:
+`You beg Baradun for help.
+
+
+He sighs dramatically. "Fine."
+
+
+He waves a hand and Garron glows faintly.
+
+
+"I've reduced his suffering by 12%. Any more and it counts as healing, and I'm not wasting a spell slot on that."
+
+
+Garron straightens slightly. "It's… less awful…"
+
+
+You press on through the Darkwood.
+
+
+Bandits appear from the shadows.
+
+
+"Give us ya coin!" they snarl.
+
+
+Garron clutches his trousers. "I don't even have coin, just ointment dreams…"`,
+    choices: [
+      { text: "Fight the bandits.", next: "fightMuggersNoGarlic" },
+      { text: "Attempt to negotiate with the bandits.", next: "negotiateMuggers" }
+    ]
+  },
+
+
+  baradunIgnore: {
+    text:
+`"We just need to pass through," you say.
+
+
+Baradun shrugs. "Fine. But if you die, I'm looting your bodies."
+
+
+You and Garron continue into the deeper Darkwood.
+
+
+The path narrows. Strange noises echo around you.
+
+
+Bandits step out of the shadows.
+
+
+"Give us ya coin!" they shout.
+
+
+Garron whimpers. "Why is it always coin…"`,
+    choices: [
+      { text: "Fight the bandits.", next: "fightMuggersNoPantsGarlic" },
+      { text: "Use Greg's garlic to try to scare them off.", next: "garlicIntimidate" }
+    ]
+  },
+
+
+  baradunIgnoreNoGarlic: {
+    text:
+`"Just passing through," you tell Baradun.
+
+
+He waves a hand dismissively. "Try not to die. It's paperwork."
+
+
+You and Garron venture deeper into the Darkwood.
+
+
+Soon, bandits surround you.
+
+
+"Give us ya coin!" they yell.
+
+
+Garron clings to you. "I regret everything…"`,
+    choices: [
+      { text: "Fight the bandits.", next: "fightMuggersNoPantsNoGarlic" },
+      { text: "Attempt to negotiate with the bandits.", next: "negotiateMuggers" }
+    ]
+  },
+
+
+  fightMuggersGarlic: {
+    text:
+`You step in front of Garron and draw your weapon.
+
+
+The muggers charge.
+
+
+You fight bravely, fuelled by righteous fury and the faint smell of garlic from your pack.
+
+
+After a brief but intense battle, the muggers flee.
+
+
+Garron stares at you in awe. "That was… amazing…"
+
+
+You help him back to his feet and continue toward Gerdawn.
+
+
+At last, the towers of Gerdawn appear on the horizon.
+
+
+Garron gasps. "We're… almost there…"`,
+    choices: [
+      { text: "Push on to Gerdawn Apothecary.", next: "gerdawnArrival" }
+    ]
+  },
+
+
+  fightMuggersNoGarlic: {
+    text:
+`You stand your ground and draw your weapon.
+
+
+The muggers attack.
+
+
+The fight is messy, chaotic, and full of shouting, but you manage to drive them off.
+
+
+Garron claps weakly. "Hooray… ow…"
+
+
+Exhausted but victorious, you continue toward Gerdawn.
+
+
+The city finally comes into view.
+
+
+Garron almost cries with relief. "The ointment… it's real…"`,
+    choices: [
+      { text: "Head straight to Gerdawn Apothecary.", next: "gerdawnArrival" }
+    ]
+  },
+
+
+  fightMuggersNoPantsGarlic: {
+    text:
+`You ready your weapon.
+
+
+The muggers charge.
+
+
+The fight is rough, but between your skill and the overwhelming stench of Greg's garlic wafting from your pack, the muggers falter.
+
+
+"Ugh, what is that smell?" one gagging bandit cries before fleeing.
+
+
+You and Garron survive, though he's now even more sore from all the stress.
+
+
+Still, Gerdawn lies ahead.
+
+
+Garron wheezes. "Please… no more… encounters…"`,
+    choices: [
+      { text: "Limp onward to Gerdawn Apothecary.", next: "gerdawnArrival" }
+    ]
+  },
+
+
+  fightMuggersNoPantsNoGarlic: {
+    text:
+`You draw your weapon and face the muggers.
+
+
+They attack in a flurry of blades and insults.
+
+
+You fight hard, but without any advantages, the battle goes poorly.
+
+
+One of the muggers kicks Garron.
+
+
+He lets out a shriek of pure, unfiltered agony and collapses.
+
+
+Seeing Garron down, you lose focus and are overwhelmed.
+
+
+The last thing you hear is a mugger saying, "Should've brought garlic."
+
+
+ENDING: Defeated by Bandits and Poor Preparation.`,
+    choices: [
+      { text: "Restart the adventure.", next: "start" }
+    ]
+  },
+
+
+  garlicIntimidate: {
+    text:
+`You pull out Greg's garlic and brandish it like a holy relic.
+
+
+"Back off," you say. "This is premium Honeywood garlic."
+
+
+A wave of pungent aroma washes over the muggers.
+
+
+They gag.
+
+
+"What is that?!" one chokes.
+
+
+Another stumbles back. "I didn't sign up for this!"
+
+
+They flee into the distance, retching.
+
+
+Garron blinks. "That was… surprisingly effective."
+
+
+You continue on the road, unmolested.
+
+
+Soon, the city of Gerdawn rises before you.
+
+
+Garron almost sobs with relief. "The apothecary… at last…"`,
+    choices: [
+      { text: "Enter Gerdawn and find the apothecary.", next: "gerdawnArrival" }
+    ]
+  },
+
+
+  negotiateMuggers: {
+    text:
+`You raise your hands.
+
+
+"Look, we don't have time for this. This man has a… very serious… personal issue."
+
+
+The muggers glance at Garron, who is sweating and shifting uncomfortably.
+
+
+One of them grimaces. "Mate, he looks like he's already suffering."
+
+
+Another nods. "Yeah, I don't wanna touch that."
+
+
+They awkwardly step aside.
+
+
+"Fine. Go on then. But if you see anyone with actual coin, send 'em our way."
+
+
+You and Garron shuffle past.
+
+
+Gerdawn awaits in the distance.
+
+
+Garron whispers, "I can't believe that worked…"`,
+    choices: [
+      { text: "Head to Gerdawn Apothecary.", next: "gerdawnArrival" }
+    ]
+  },
+
+
+  gerdawnArrival: {
+    text:
+`After what feels like an entire season of episodes, you and Garron finally reach the gates of Gerdawn.
+
+
+You push through the busy streets until you find it:
+
+
+Gerdawn Apothecary.
+
+
+Shelves of potions, herbs, and mysterious bottles line the walls.
+
+
+Behind the counter stands the Herbalist – the same one who sometimes works in Honeywood, now in her Gerdawn branch.
+
+
+She peers at Garron. "Oh. It's you."
+
+
+Garron wheezes. "Please… the ointment…"
+
+
+She nods and produces a small jar of glowing cream.
+
+
+"Apply twice daily. Avoid cursed forests and excessive friction."
+
+
+Garron clutches it like a holy artifact.
+
+
+He turns to you, eyes shining with gratitude.
+
+
+"Thank you, adventurer. You have saved my… dignity."
+
+
+The Herbalist smirks. "And my repeat business."
+
+
+You have successfully completed the slowest, most uncomfortable escort quest in history.
+
+
+ENDING: Hero of the Itchy.`,
+    choices: [
+      { text: "Play again from the beginning.", next: "start" }
+    ]
+  }
+};
+
+
+let current = "start";
+
+
+function render() {
+  const passage = passages[current];
+  const textEl = document.getElementById("text");
+  const choicesEl = document.getElementById("choices");
+  const metaEl = document.getElementById("meta");
+
+
+  textEl.textContent = passage.text;
+  choicesEl.innerHTML = "";
+
+
+  passage.choices.forEach(choice => {
+    const btn = document.createElement("button");
+    btn.textContent = choice.text;
+    btn.onclick = () => {
+      current = choice.next;
+      render();
+    };
+    choicesEl.appendChild(btn);
+  });
+
+
+  metaEl.textContent = "Choose an option to continue. This is a simple A/B branching story inspired by Epic NPC Man.";
+}
+
+
+render();
+</script>
+</body>
+</html>
+
